@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suivi de projets IA</title>
+<style>
+:root{--bg:#faf9f6;--card:#fff;--tx:#1f1e1b;--mu:#76736b;--bd:#e5e2d9;--ac:#c4623a;--cl:#c4623a;--gp:#10a37f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a18;--card:#262522;--tx:#f0eee8;--mu:#a09c92;--bd:#3a3834}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--bd);padding:16px;display:flex;flex-direction:column;gap:8px}
+h1{font-size:17px;margin:0 0 8px}
+.proj{padding:10px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+.proj:hover,.proj.on{background:var(--card);border-color:var(--bd)}
+.proj b{display:block}
+.bar{height:6px;border-radius:3px;background:var(--bd);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ac)}
+main{padding:20px;max-width:900px;width:100%}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 10px}
+input,textarea{flex:1;min-width:120px}
+button{cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+button.x{border:none;background:none;color:var(--mu);padding:2px 6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;color:#fff}
+.tag.claude{background:var(--cl)}.tag.chatgpt{background:var(--gp)}
+.st{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--bd);margin-left:6px;font-weight:400}
+.st.fini{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.st.encours{background:#e0a21a;border-color:#e0a21a;color:#fff}
+.lnk{display:flex;gap:6px}.lnk a{flex:1;text-align:center;text-decoration:none;color:#fff;border-radius:8px;padding:7px;font-size:13px}
+.mu{color:var(--mu);font-size:13px}
+.chips button.on{background:var(--tx);color:var(--bg)}
+.task{display:flex;gap:8px;align-items:center;padding:4px 0}
+.task.d span{text-decoration:line-through;color:var(--mu)}
+.task input[type=checkbox]{flex:none;min-width:0}
+a{color:var(--ac)}
+h2{font-size:15px;margin:0 0 10px}
+.big{font-size:28px;font-weight:600}
+@media(max-width:700px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--bd)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Mes projets</h1>
+  <div class="lnk"><a href="#" onclick="parent.postMessage('claude','*');return false" style="background:var(--cl)">Ouvrir Claude</a><a href="#" onclick="parent.postMessage('chatgpt','*');return false" style="background:var(--gp)">Ouvrir ChatGPT</a></div>
+  <div class="row chips" id="pf"></div>
+  <div id="list"></div>
+  <div class="row"><input id="np" placeholder="Nouveau projet…"><button class="p" onclick="addProj()">+</button></div>
+  <p class="mu">Les données restent dans ce navigateur.</p>
+</aside>
+<main id="main"></main>
+</div>
+<script>
+let S={projects:[],sel:null,filter:'all',pf:'all'};
+try{const r=localStorage.getItem('suivi-ia');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem('suivi-ia',JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct=p=>p.tasks.length?Math.round(p.tasks.filter(t=>t.done).length/p.tasks.length*100):0;
+const cur=()=>S.projects.find(p=>p.id===S.sel);
+function addProj(){const i=document.getElementById('np');const n=i.value.trim();if(!n)return;const p={id:uid(),name:n,status:'encours',tasks:[],logs:[]};S.projects.push(p);S.sel=p.id;i.value='';save();render()}
+function pick(id){S.sel=id;render()}
+function delProj(){if(confirm('Supprimer ce projet ?')){S.projects=S.projects.filter(p=>p.id!==S.sel);S.sel=null;save();render()}}
+function addTask(){const i=document.getElementById('nt');if(!i.value.trim())return;cur().tasks.push({id:uid(),text:i.value.trim(),done:false});save();render()}
+function tog(id){const t=cur().tasks.find(t=>t.id===id);t.done=!t.done;save();render()}
+function delTask(id){const p=cur();p.tasks=p.tasks.filter(t=>t.id!==id);save();render()}
+function addLog(){const g=id=>document.getElementById(id).value.trim();if(!g('lt')&&!g('ln'))return;cur().logs.unshift({id:uid(),src:g('ls'),title:g('lt')||'Sans titre',url:g('lu'),note:g('ln'),date:new Date().toISOString().slice(0,10)});save();render()}
+function delLog(id){const p=cur();p.logs=p.logs.filter(l=>l.id!==id);save();render()}
+function setF(f){S.filter=f;render()}
+function setPF(f){S.pf=f;render()}
+function setStatus(v){cur().status=v;save();render()}
+function safeUrl(u){return /^https?:\/\//i.test(u)?u:''}
+function render(){
+  document.getElementById('pf').innerHTML=[['all','Tous'],['encours','En cours'],['fini','Terminés']].map(([k,n])=>`<button class="${S.pf===k?'on':''}" onclick="setPF('${k}')">${n}</button>`).join('');
+  document.getElementById('list').innerHTML=S.projects.filter(p=>S.pf==='all'||(p.status||'encours')===S.pf).map(p=>`<div class="proj ${p.id===S.sel?'on':''}" onclick="pick('${p.id}')"><b>${esc(p.name)}<span class="st ${p.status||'encours'}">${p.status==='fini'?'Terminé':'En cours'}</span></b><span class="mu">${p.tasks.length} tâches · ${p.logs.length} sessions</span><div class="bar"><i style="width:${pct(p)}%"></i></div></div>`).join('')||'<p class="mu">Aucun projet pour l’instant.</p>';
+  const m=document.getElementById('main'),p=cur();
+  if(!p){
+    const all=S.projects,lg=all.flatMap(p=>p.logs.map(l=>({...l,p:p.name}))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+    m.innerHTML=`<h1>Vue d’ensemble</h1><div class="row"><div class="card"><div class="big">${all.length}</div><span class="mu">projets</span></div><div class="card"><div class="big">${all.flatMap(p=>p.logs).filter(l=>l.src==='claude').length}</div><span class="mu">sessions Claude</span></div><div class="card"><div class="big">${all.flatMap(p=>p.logs).filter(l=>l.src==='chatgpt').length}</div><span class="mu">sessions ChatGPT</span></div></div>
+    <div class="card"><h2>Avancement par projet</h2>${all.map(p=>`<div style="margin-bottom:10px;cursor:pointer" onclick="pick('${p.id}')"><div class="row" style="justify-content:space-between"><b>${esc(p.name)}</b><span class="mu">${pct(p)} %</span></div><div class="bar"><i style="width:${pct(p)}%"></i></div></div>`).join('')||'<p class="mu">Créez un projet à gauche pour commencer.</p>'}</div>
+    <div class="card"><h2>Activité récente</h2>${lg.map(l=>`<div class="task"><span class="tag ${l.src}">${l.src==='claude'?'Claude':'ChatGPT'}</span><span>${esc(l.p)} — ${esc(l.title)}</span><span class="mu">${l.date}</span></div>`).join('')||'<p class="mu">Rien pour l’instant.</p>'}</div>`;
+    return}
+  const logs=p.logs.filter(l=>S.filter==='all'||l.src===S.filter);
+  m.innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px">${esc(p.name)}</h1><span><select onchange="setStatus(this.value)"><option value="encours" ${p.status!=='fini'?'selected':''}>En cours</option><option value="fini" ${p.status==='fini'?'selected':''}>Terminé</option></select> <button onclick="pick(null)">Vue d’ensemble</button> <button class="x" onclick="delProj()">Supprimer</button></span></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><b>Avancement</b><b>${pct(p)} %</b></div><div class="bar"><i style="width:${pct(p)}%"></i></div></div>
+  <div class="card"><h2>Tâches</h2>${p.tasks.map(t=>`<div class="task ${t.done?'d':''}"><input type="checkbox" ${t.done?'checked':''} onchange="tog('${t.id}')"><span style="flex:1">${esc(t.text)}</span><button class="x" onclick="delTask('${t.id}')">✕</button></div>`).join('')}
+  <div class="row" style="margin-top:8px"><input id="nt" placeholder="Nouvelle tâche…" onkeydown="if(event.key==='Enter')addTask()"><button class="p" onclick="addTask()">Ajouter</button></div></div>
+  <div class="card"><h2>Sessions Claude &amp; ChatGPT</h2>
+  <div class="row chips" style="margin-bottom:10px">${[['all','Tous'],['claude','Claude'],['chatgpt','ChatGPT']].map(([k,n])=>`<button class="${S.filter===k?'on':''}" onclick="setF('${k}')">${n}</button>`).join('')}</div>
+  ${logs.map(l=>{const u=safeUrl(l.url);return `<div class="card" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span><span class="tag ${l.src}">${l.src==='claude'?'Claude':'ChatGPT'}</span> <b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l.title)}</a>`:esc(l.title)}</b></span><span class="mu">${l.date} <button class="x" onclick="delLog('${l.id}')">✕</button></span></div>${l.note?`<div class="mu">${esc(l.note)}</div>`:''}</div>`}).join('')||'<p class="mu">Aucune session.</p>'}
+  <div class="row" style="margin-top:10px"><select id="ls"><option value="claude">Claude</option><option value="chatgpt">ChatGPT</option></select><input id="lt" placeholder="Titre de la conversation"><input id="lu" placeholder="Lien (https://…)"></div>
+  <div class="row" style="margin-top:8px"><textarea id="ln" rows="2" placeholder="Où j’en suis, prochaine étape…"></textarea><button class="p" onclick="addLog()">Ajouter</button></div></div>`;
+}
+render();
+</script>
+</body>
+</html>

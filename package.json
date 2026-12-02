@@ -1,0 +1,15 @@
+{
+  "name": "suivi-projets-ia",
+  "version": "1.0.0",
+  "description": "Suivi de projets Claude et ChatGPT",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder" },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "build": {
+    "appId": "com.perso.suiviprojetsia",
+    "productName": "Suivi Projets IA",
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg" },
+    "linux": { "target": "AppImage" }
+  }
+}
