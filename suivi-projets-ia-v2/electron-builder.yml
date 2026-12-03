@@ -1,0 +1,13 @@
+appId: com.perso.suiviprojetsia
+productName: Suivi Projets IA
+# Prisma charge un moteur natif : on évite l'archive asar pour qu'il soit trouvable dans l'application installée.
+asar: false
+files:
+  - out/**/*
+  - package.json
+  - node_modules/.prisma/**/*
+  - node_modules/@prisma/client/**/*
+win:
+  target: nsis
+mac:
+  target: dmg

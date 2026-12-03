@@ -1,0 +1,131 @@
+// Source de vérité des types. Le SQL correspondant est dans src/main/db/migrations.ts :
+// toute modification du schéma doit être répercutée dans une nouvelle migration.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // Valeur utilisée uniquement par la CLI Prisma. À l'exécution, le chemin réel est fourni par l'application.
+  url      = "file:./dev.db"
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  color     String    @default("#6366f1")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  projects  Project[]
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  description String          @default("")
+  status      String          @default("ACTIVE") // ACTIVE | ON_HOLD | COMPLETED
+  priority    String          @default("NORMAL") // LOW | NORMAL | HIGH
+  color       String          @default("#6366f1")
+  icon        String          @default("") // emoji
+  image       String? // image redimensionnée, stockée en data URL
+  archivedAt  DateTime? // null = projet non archivé (le statut est conservé)
+  startDate   DateTime?
+  dueDate     DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tasks       Task[]
+  sessions    Session[]
+  notes       Note[]
+  documents   Document[]
+  events      CalendarEvent[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([archivedAt])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  status      String    @default("TODO") // TODO | IN_PROGRESS | DONE
+  priority    String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  dueDate     DateTime?
+  completedAt DateTime?
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tool       String // CLAUDE | CHATGPT
+  title      String
+  url        String   @default("")
+  summary    String   @default("")
+  nextSteps  String   @default("")
+  occurredAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([tool])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  name        String
+  kind        String   @default("FILE") // FILE | LINK
+  location    String   @default("") // chemin local ou URL
+  mimeType    String   @default("")
+  sizeBytes   Int      @default(0)
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  projectId   String?
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+}
+
+model CalendarEvent {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  startsAt    DateTime
+  endsAt      DateTime?
+  allDay      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  projectId   String?
+  project     Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([startsAt])
+  @@index([projectId])
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
