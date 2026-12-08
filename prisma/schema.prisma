@@ -1,0 +1,163 @@
+// Source de vérité des types. Le SQL correspondant est dans src/main/db/migrations.ts :
+// toute modification du schéma doit être répercutée dans une nouvelle migration.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // Valeur utilisée uniquement par la CLI Prisma. À l'exécution, le chemin réel est fourni par l'application.
+  url      = "file:./dev.db"
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  color     String    @default("#6366f1")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  projects  Project[]
+  documents Document[]
+  events    CalendarEvent[]
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  description String          @default("")
+  status      String          @default("ACTIVE") // ACTIVE | ON_HOLD | COMPLETED
+  priority    String          @default("NORMAL") // LOW | NORMAL | HIGH
+  color       String          @default("#6366f1")
+  icon        String          @default("") // emoji
+  image       String? // image redimensionnée, stockée en data URL
+  currentGoal String          @default("") // objectif actuel (résumé de reprise)
+  knownIssues String          @default("") // problèmes connus (résumé de reprise)
+  archivedAt  DateTime? // null = projet non archivé (le statut est conservé)
+  startDate   DateTime?
+  dueDate     DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tasks       Task[]
+  sessions    Session[]
+  folders     Folder[]
+  documents   Document[]
+  events      CalendarEvent[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([archivedAt])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  notes       String    @default("")
+  status      String    @default("TODO") // TODO | IN_PROGRESS | ON_HOLD | DONE
+  priority    String    @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+  dueDate     DateTime? // date seule, stockée à minuit UTC
+  completedAt DateTime?
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+  @@index([dueDate])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tool       String // CLAUDE | CHATGPT
+  title      String
+  url        String   @default("")
+  summary    String   @default("") // résumé personnel
+  changes    String   @default("") // modifications réalisées
+  nextSteps  String   @default("")
+  occurredAt DateTime @default(now()) // date seule, minuit UTC
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([tool])
+  @@index([occurredAt])
+}
+
+model Folder {
+  id        String     @id @default(cuid())
+  name      String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  parentId  String?
+  parent    Folder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Folder[]   @relation("FolderTree")
+  projectId String?
+  project   Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  documents Document[]
+
+  @@index([projectId])
+  @@index([parentId])
+}
+
+model Document {
+  id           String    @id @default(cuid())
+  kind         String    @default("NOTE") // NOTE | FILE | LINK
+  docType      String    @default("DEVNOTES") // SPEC | TECH | IDEA | SCRIPT | DEVNOTES | LINKS | OTHER
+  title        String
+  description  String    @default("")
+  content      String    @default("") // texte de la note (Markdown)
+  url          String    @default("") // lien externe (https)
+  storedPath   String    @default("") // fichier : chemin RELATIF dans <données>/files
+  originalName String    @default("") // fichier : nom d'origine
+  mimeType     String    @default("")
+  sizeBytes    Int       @default(0)
+  sha256       String    @default("") // fichier : empreinte du contenu (détecte les doublons)
+  favorite     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projectId    String?
+  project      Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  folderId     String?
+  folder       Folder?   @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  category     Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([folderId])
+  @@index([categoryId])
+  @@index([kind])
+  @@index([favorite])
+  @@index([sha256])
+}
+
+model CalendarEvent {
+  id              String    @id @default(cuid())
+  title           String
+  description     String    @default("")
+  startsAt        DateTime // avec heure : instant UTC · journée entière : minuit UTC de la date
+  endsAt          DateTime? // facultatif ; journée entière : dernier jour INCLUS
+  allDay          Boolean   @default(false)
+  reminderMinutes Int? // minutes avant le début ; null = aucun rappel
+  remindedAt      DateTime? // rappel déjà affiché
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  projectId       String?
+  project         Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  categoryId      String?
+  category        Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([startsAt])
+  @@index([projectId])
+  @@index([categoryId])
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
