@@ -203,7 +203,7 @@ export default function NoteEditor({ noteId, defaults, projects, folders, catego
             </div>
             <div className="flex rounded-md border border-zinc-800 p-0.5 text-xs">
               {([['edit', 'Éditer'], ['split', 'Les deux'], ['preview', 'Aperçu']] as const).map(([m, label]) => (
-                <button key={m} onClick={() => setMode(m)} className={`rounded px-2.5 py-1 transition-colors ${mode === m ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-100'}`}>{label}</button>
+                <button key={m} onClick={() => setMode(m)} className={`rounded px-2.5 py-1 transition-colors ${mode === m ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:text-zinc-100'}`}>{label}</button>
               ))}
             </div>
           </div>

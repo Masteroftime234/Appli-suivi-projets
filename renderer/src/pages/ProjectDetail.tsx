@@ -19,9 +19,9 @@ import { categoriesApi, errorMessage, projectsApi } from '../lib/api'
 import { formatDateTime } from '../lib/format'
 import { toInput } from '../lib/projectUi'
 
-interface Props { id: string; onBack: () => void }
+interface Props { id: string; onBack: () => void; focusTaskId?: string }
 
-export default function ProjectDetail({ id, onBack }: Props) {
+export default function ProjectDetail({ id, onBack, focusTaskId }: Props) {
   const [project, setProject] = useState<ProjectDTO | null>(null)
   const [categories, setCategories] = useState<CategoryDTO[]>([])
   const [loading, setLoading] = useState(true)
@@ -199,7 +199,7 @@ export default function ProjectDetail({ id, onBack }: Props) {
 
       <section className="mt-8">
         <h2 className="mb-4 text-base font-semibold">Tâches</h2>
-        <TaskBoard projectId={p.id} onChanged={refreshProject} />
+        <TaskBoard projectId={p.id} onChanged={refreshProject} focusId={focusTaskId} />
       </section>
 
       <section className="mt-8">

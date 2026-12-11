@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useProgressive } from '../lib/progressive'
 import { FilePlus, FileText, FolderPlus, Link2, Search, Star, Tags, Upload } from 'lucide-react'
 import {
   DOC_KINDS, DOC_KIND_LABELS, DOC_TYPES, DOC_TYPE_LABELS,
@@ -25,9 +26,11 @@ type Dialog =
 interface Props {
   /** Si renseigné, l'espace est limité à ce projet. */
   projectId?: string
+  /** Document ou note à ouvrir dès le chargement (depuis la recherche universelle). */
+  focusId?: string
 }
 
-export default function DocumentsWorkspace({ projectId }: Props) {
+export default function DocumentsWorkspace({ projectId, focusId }: Props) {
   const [docs, setDocs] = useState<DocumentDTO[]>([])
   const [folders, setFolders] = useState<FolderDTO[]>([])
   const [projects, setProjects] = useState<ProjectDTO[]>([])
@@ -70,6 +73,14 @@ export default function DocumentsWorkspace({ projectId }: Props) {
   }, [])
   useEffect(() => { void load() }, [load])
 
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (!focusId || focused || loading) return
+    const d = docs.find((x) => x.id === focusId)
+    if (d) setDialog(d.kind === 'NOTE' ? { t: 'note', id: d.id } : { t: 'form', doc: d })
+    setFocused(true)
+  }, [focusId, focused, loading, docs])
+
   // Recherche dans le contenu des notes : faite côté application, 250 ms après la dernière frappe.
   useEffect(() => {
     const q = search.trim()
@@ -111,6 +122,7 @@ export default function DocumentsWorkspace({ projectId }: Props) {
     const order = [...hits.keys()]
     return list.filter((d) => hits.has(d.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   }, [inScope, treeVisible, folderSel, type, kind, category, favOnly, hits])
+  const { shown: listedDocs, more: moreDocs } = useProgressive(visible)
 
   const defaults = { projectId: scopeProject ?? null, folderId: treeVisible ? folderSel : null }
   const filtersActive = search.trim() !== '' || type !== 'ALL' || kind !== 'ALL' || category !== 'ALL' || favOnly || (treeVisible && folderSel !== null)
@@ -276,7 +288,7 @@ export default function DocumentsWorkspace({ projectId }: Props) {
           ) : (
             <div className="space-y-2">
               {hits && <p className="text-xs text-zinc-500">{visible.length} résultat{visible.length > 1 ? 's' : ''}</p>}
-              {visible.map((d) => (
+              {listedDocs.map((d) => (
                 <DocumentRow
                   key={d.id}
                   doc={d}
@@ -291,6 +303,7 @@ export default function DocumentsWorkspace({ projectId }: Props) {
                   onReveal={(x) => void act(() => documentsApi.reveal(x.id))}
                 />
               ))}
+              {moreDocs}
             </div>
           )}
         </div>

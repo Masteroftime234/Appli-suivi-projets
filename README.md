@@ -1,19 +1,60 @@
-# Suivi Projets IA — v2
+# Suivi Projets IA — v3.0.0
 
-Electron + React + TypeScript + Tailwind + SQLite (Prisma). Données 100 % locales.
+Application de bureau (Windows, macOS) pour suivre des projets de développement et le travail fait avec Claude et ChatGPT.
+Electron 33 + React 18 + TypeScript + Tailwind 3 + SQLite (Prisma 6). **Toutes les données restent sur l'ordinateur.**
 
-## Lancer
-    npm install      (génère aussi le client Prisma)
-    npm run dev
+- Installer l'application : voir [INSTALLATION.md](INSTALLATION.md)
+- Utiliser l'application : voir [docs/GUIDE-UTILISATEUR.md](docs/GUIDE-UTILISATEUR.md)
+- Ce qui a été testé, et ce qui reste à faire : voir [docs/BILAN-TESTS.md](docs/BILAN-TESTS.md)
+
+## Prérequis
+- Node.js 20 ou plus récent (avec npm)
+- Pour fabriquer l'installateur Windows : un PC Windows. Pour le .dmg : un Mac.
+
+## Commandes de développement
+| Commande | Rôle |
+|---|---|
+| `npm install` | Installe les dépendances et génère le client Prisma |
+| `npm run dev` | Lance l'application en mode développement (rechargement automatique) |
+| `npm run build` | Compile l'application dans `out/` |
+| `npm run typecheck` | Vérifie les types TypeScript |
+| `npm test` | Tests automatiques (statistiques, recherche, sauvegardes, import, performances) sur une vraie base SQLite temporaire |
+| `npm run test:e2e` | Lance la vraie application et la pilote (27 vérifications) ; captures dans `e2e-captures/` |
+| `npm run test:upgrade -- <dossier-v2.5>` | Vérifie qu'une base créée par une ancienne version est conservée |
+
+Sous Linux sans écran, préfixer les tests e2e par `xvfb-run -a`.
+
+## Fabriquer les installateurs
+| Système | Commande (à lancer SUR ce système) | Résultat |
+|---|---|---|
+| Windows | `npm run dist:win` | `dist/Suivi-Projets-IA-Setup-3.0.0.exe` (installateur NSIS, dossier d'installation au choix) |
+| macOS | `npm run dist:mac` | `dist/Suivi-Projets-IA-3.0.0-<arm64 ou x64>.dmg` |
+
+- Configuration : `electron-builder.yml`. Icônes : `build/icon.ico`, `build/icon.icns`, `build/icon.png`.
+- Numéro de version : champ `version` de `package.json` (affiché dans l'application, Paramètres → À propos).
+- `build/afterPack.cjs` verrouille l'exécutable (fusibles Electron : pas de mode Node, pas de NODE_OPTIONS, pas de débogueur distant).
+- `asar: false` et `extraResources` sont nécessaires pour que le moteur Prisma soit bien embarqué (sans cela l'application empaquetée ne démarrait pas).
+- Les applications ne sont pas signées : Windows SmartScreen et macOS Gatekeeper afficheront un avertissement (voir INSTALLATION.md).
+
+## Dépendances
+- Exécution : `@prisma/client` (base SQLite), `react`, `react-dom`, `lucide-react` (icônes), `fflate` (archives ZIP en flux).
+- Développement : `electron`, `electron-vite`, `electron-builder`, `@electron/fuses`, `prisma`, `typescript`, `tailwindcss`, `vitest`, `playwright-core` (tests e2e).
+- Aucune dépendance ne contacte Internet pendant l'utilisation (hors pages Claude et ChatGPT intégrées).
 
 ## Où sont les données ?
-- Base : `<AppData>/SuiviProjetsIA/data/suivi-projets.db`
-- Sauvegardes de sécurité avant migration : `.../backups/`
-- Journal d'erreurs : `.../logs/main.log`
+Dossier de l'application (`%APPDATA%\SuiviProjetsIA` sous Windows, `~/Library/Application Support/SuiviProjetsIA` sous macOS) :
+- Base : `data/suivi-projets.db` ; fichiers importés : `files/` ; sauvegardes : `backups/` (dossier modifiable dans Paramètres)
+- Journal d'erreurs : `logs/main.log`
+- Le dossier des données peut être déplacé (Paramètres → Général) ; le choix est noté dans `location.json`.
+- Désinstaller ou mettre à jour l'application ne supprime jamais ce dossier.
 
 ## Architecture IPC
 `src/shared/ipc.ts` (contrat) → `src/preload/index.ts` (pont `window.api`) → `src/main/ipc/*` (gestionnaires validés).
-Le renderer n'a jamais accès à Node, à Prisma ni à ipcRenderer.
+Le renderer n'a jamais accès à Node, à Prisma ni à ipcRenderer. Chaque argument reçu est validé (`src/main/ipc/validate.ts`)
+et l'expéditeur est vérifié (`src/main/ipc/handle.ts`).
+
+Modules sans Electron (testables directement) : `src/main/core/stats.ts`, `search.ts`, `backup.ts`, `transfer.ts`,
+avec leurs fonctions pures dans `src/shared/stats.ts`, `search.ts`, `backup.ts`.
 
 ## Modifier la base
 1. Modifier `prisma/schema.prisma`
@@ -60,3 +101,30 @@ Le renderer n'a jamais accès à Node, à Prisma ni à ipcRenderer.
 - Rappels locaux : notifications du système, vérifiées toutes les 30 s PAR L'APPLICATION (elle doit être ouverte). Journée entière : à 9 h.
   Un rappel manqué sur un événement déjà terminé est marqué comme traité sans notification. Aucune synchronisation en ligne.
 - Migration 6 : catégorie, délai de rappel et état du rappel sur les événements.
+
+## Étape 8 : tableau de bord et statistiques
+- Chiffres calculés directement dans SQLite (`count`, `groupBy`, seules les colonnes de dates sont lues pour les graphiques). Rien d'inventé : une base vide affiche des zéros.
+- Projets archivés et leurs tâches exclus des totaux (comptés à part). Retard = date limite passée et tâche non terminée.
+- Période : 7 j, 30 j, 90 j, tout le temps (mémorisée). Graphiques : projets créés, tâches terminées, Claude vs ChatGPT ; avancement par projet, activité récente, dernières sessions, échéances à 14 jours.
+- Graphiques SVG maison avec infobulle au survol et vue tableau.
+
+## Étape 9 : recherche universelle
+- Ctrl+K (Windows) / Cmd+K (macOS), aussi depuis les pages Claude/ChatGPT intégrées.
+- Projets, tâches, sessions Claude, sessions ChatGPT, notes, documents, événements. Sans accents ni majuscules, tous les mots doivent correspondre.
+- Index en mémoire dans le processus principal, reconstruit après chaque modification. Rien n'est envoyé sur Internet.
+- Résultats groupés, filtres par type et par projet, historique des 10 dernières recherches, ouverture directe de l'élément.
+
+## Étape 10 : paramètres, sauvegardes, export, import
+- Apparence : thème sombre/clair/système, couleur d'accentuation, affichage compact, animations. Général : page de démarrage, lancement à l'ouverture de session, raccourcis, dossier de stockage.
+- Sauvegarde = un fichier ZIP : copie cohérente de la base (`VACUUM INTO`), export JSON lisible, fichiers importés, `manifest.json` avec empreintes SHA-256.
+  Écrite dans un `.part` puis renommée : une coupure ne laisse jamais une sauvegarde à moitié écrite. Jamais d'écrasement (suffixe -2, -3…).
+- Sauvegardes automatiques (quotidiennes ou hebdomadaires) pendant que l'application est ouverte ; seules les automatiques sont supprimées au-delà du nombre gardé.
+- Restauration : vérification complète (empreintes, `PRAGMA integrity_check`, version du schéma, chemins sûrs) puis sauvegarde de sécurité, puis échange des dossiers au redémarrage.
+  Une restauration interrompue est terminée ou annulée au démarrage suivant (`restore-pending.json`).
+- Export : projets, tâches, sessions, notes ou tout ; JSON, CSV (séparateur `;`, ouvrable dans Excel, formules neutralisées) ou ZIP complet.
+- Import : sauvegarde ZIP ou JSON ; analyse avant (nouveaux, doublons, doublons modifiés, orphelins, lignes invalides) ; choix ignorer / remplacer les doublons / tout remplacer ; confirmation obligatoire ; sauvegarde de sécurité avant ; une seule transaction.
+
+## Étape 11 : finalisation
+- Sécurité : CSP stricte dans l'application compilée, toutes les permissions refusées par défaut, `<webview>` et nouvelles fenêtres bloqués, fusibles Electron, validation de chaque entrée IPC.
+- Performances : listes longues affichées par tranches de 150 (Kanban : 100 par colonne), index de recherche préparé au démarrage. Testé avec 1 000 projets et 30 000 tâches.
+- Installateurs : configuration Windows (NSIS) et macOS (dmg), icônes, version. Données conservées après mise à jour (testé avec une base v2.5.0).

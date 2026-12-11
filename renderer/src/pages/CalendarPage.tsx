@@ -21,7 +21,7 @@ const REMINDERS_KEY = 'calendar.reminders'
 
 type EventDialog = { event?: EventDTO; defaults?: { date: string; minutes: number | null } } | null
 
-export default function CalendarPage({ onOpenProject }: { onOpenProject: (id: string) => void }) {
+export default function CalendarPage({ onOpenProject, focusId }: { onOpenProject: (id: string) => void; focusId?: string }) {
   const now = useNow()
   const today = toYmd(now)
 
@@ -58,6 +58,18 @@ export default function CalendarPage({ onOpenProject }: { onOpenProject: (id: st
     }
   }, [])
   useEffect(() => { void load() }, [load])
+
+  // Ouverture directe d'un événement (recherche universelle) : le calendrier se place sur son jour.
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (!focusId || focused || loading) return
+    const e = events.find((x) => x.id === focusId)
+    if (e) {
+      setCursor(e.allDay ? e.start : toYmd(new Date(e.start)))
+      setEventDialog({ event: e })
+    }
+    setFocused(true)
+  }, [focusId, focused, loading, events])
 
   // Préférences mémorisées dans la base (réglages).
   useEffect(() => {
@@ -158,7 +170,7 @@ export default function CalendarPage({ onOpenProject }: { onOpenProject: (id: st
           ))}
           <div className="flex rounded-md border border-zinc-800 p-0.5">
             {(['month', 'week', 'day'] as const).map((v) => (
-              <button key={v} onClick={() => changeView(v)} className={`rounded px-3 py-1.5 text-sm transition-colors ${view === v ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-100'}`}>{VIEW_LABELS[v]}</button>
+              <button key={v} onClick={() => changeView(v)} className={`rounded px-3 py-1.5 text-sm transition-colors ${view === v ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:text-zinc-100'}`}>{VIEW_LABELS[v]}</button>
             ))}
           </div>
         </div>

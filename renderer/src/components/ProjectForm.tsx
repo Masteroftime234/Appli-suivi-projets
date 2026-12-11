@@ -98,7 +98,7 @@ export default function ProjectForm({ project, categories, onClose, onSaved, onM
             <ProjectAvatar project={{ name: name || 'P', icon, color, image }} size={56} />
             <div className="flex-1 space-y-3">
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => setIcon('')} className={`h-8 rounded-md border px-2 text-xs ${icon === '' ? 'border-indigo-500 text-white' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-800'}`}>
+                <button type="button" onClick={() => setIcon('')} className={`h-8 rounded-md border px-2 text-xs ${icon === '' ? 'border-indigo-500 text-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-800'}`}>
                   Initiale
                 </button>
                 {ICONS.map((i) => (

@@ -42,7 +42,7 @@ export default function FolderTree({ folders, selected, counts, total, onSelect,
       <li key={f.id}>
         <div
           {...dropProps(f.id)}
-          className={`group flex items-center gap-1 rounded-md pr-1 transition-colors ${active ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'} ${over === f.id ? 'ring-1 ring-indigo-500' : ''}`}
+          className={`group flex items-center gap-1 rounded-md pr-1 transition-colors ${active ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'} ${over === f.id ? 'ring-1 ring-indigo-500' : ''}`}
           style={{ paddingLeft: 8 + depth * 14 }}
         >
           <button onClick={() => onSelect(f.id)} className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-sm">
@@ -65,7 +65,7 @@ export default function FolderTree({ folders, selected, counts, total, onSelect,
     <nav aria-label="Dossiers" className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2">
       <div {...dropProps(null)} className={`rounded-md ${over === 'ROOT' ? 'ring-1 ring-indigo-500' : ''}`}>
         <button onClick={() => onSelect(null)} title="Déposer ici un document pour le sortir de son dossier"
-          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${selected === null ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'}`}>
+          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${selected === null ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'}`}>
           <Folder size={15} /> Tous les documents <span className="ml-auto text-xs text-zinc-600">{total}</span>
         </button>
       </div>

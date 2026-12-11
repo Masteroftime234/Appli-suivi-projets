@@ -15,6 +15,9 @@ interface Props {
 
 export default function KanbanBoard({ tasks, today, showProject, onOpen, onMove, onAdd }: Props) {
   const [over, setOver] = useState<TaskStatus | null>(null)
+  // Colonnes très longues : affichage progressif (100 cartes, puis « Afficher plus »).
+  const [limits, setLimits] = useState<Partial<Record<TaskStatus, number>>>({})
+  const STEP = 100
 
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -46,7 +49,7 @@ export default function KanbanBoard({ tasks, today, showProject, onOpen, onMove,
               </button>
             </div>
             <div className="flex flex-1 flex-col gap-2">
-              {column.map((t) => {
+              {column.slice(0, limits[s] ?? STEP).map((t) => {
                 const late = isOverdue(t, today)
                 return (
                   <div
@@ -80,6 +83,12 @@ export default function KanbanBoard({ tasks, today, showProject, onOpen, onMove,
                   </div>
                 )
               })}
+              {column.length > (limits[s] ?? STEP) && (
+                <button onClick={() => setLimits((m) => ({ ...m, [s]: (m[s] ?? STEP) + STEP }))}
+                  className="rounded-md border border-zinc-800 py-1.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100">
+                  Afficher plus ({column.length - (limits[s] ?? STEP)})
+                </button>
+              )}
               {column.length === 0 && <p className="py-8 text-center text-xs text-zinc-600">Aucune tâche</p>}
             </div>
           </div>

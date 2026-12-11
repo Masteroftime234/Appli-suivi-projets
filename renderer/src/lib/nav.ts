@@ -20,7 +20,7 @@ export const NAV: NavItem[] = [
 ]
 
 // Dernière étape terminée et validée.
-export const CURRENT_STEP = 7
+export const CURRENT_STEP = 10
 
 export const ROADMAP: { step: number; label: string }[] = [
   { step: 1, label: 'Structure Electron + React + TypeScript + interface' },

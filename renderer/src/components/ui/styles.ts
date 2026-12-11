@@ -3,6 +3,6 @@ export const inputCls =
 export const btnPrimary =
   'inline-flex items-center justify-center gap-2 rounded-md bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-400 disabled:opacity-50'
 export const btnGhost =
-  'inline-flex items-center justify-center gap-2 rounded-md border border-zinc-800 px-3.5 py-2 text-sm text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white disabled:opacity-50'
+  'inline-flex items-center justify-center gap-2 rounded-md border border-zinc-800 px-3.5 py-2 text-sm text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-50 disabled:opacity-50'
 export const btnDanger =
   'inline-flex items-center justify-center gap-2 rounded-md bg-red-500/90 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500 disabled:opacity-50'

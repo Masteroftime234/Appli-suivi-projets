@@ -1,13 +1,54 @@
+# Configuration des installateurs. Construire chaque installateur SUR son système :
+#   Windows : npm run dist:win   → dist/Suivi-Projets-IA-Setup-<version>.exe
+#   macOS   : npm run dist:mac   → dist/Suivi-Projets-IA-<version>-<arch>.dmg
+# Les données de l'utilisateur ne sont JAMAIS dans le dossier d'installation (voir README) : une mise à jour ou une
+# désinstallation ne les touche pas.
 appId: com.perso.suiviprojetsia
 productName: Suivi Projets IA
-# Prisma charge un moteur natif : on évite l'archive asar pour qu'il soit trouvable dans l'application installée.
-asar: false
+copyright: Copyright © 2026 Suivi Projets IA
+directories:
+  output: dist
+  buildResources: build
 files:
   - out/**/*
   - package.json
-  - node_modules/.prisma/**/*
   - node_modules/@prisma/client/**/*
+# Prisma charge un moteur natif et un client généré dans node_modules/.prisma : pas d'archive asar.
+asar: false
+# electron-builder ignore les dossiers qui commencent par un point : le client Prisma généré est donc copié explicitement.
+# (Sans cette ligne, l'application installée ne démarre pas : « Cannot find module '.prisma/client/default' ».)
+extraResources:
+  - from: node_modules/.prisma/client
+    to: app/node_modules/.prisma/client
+# Fusibles Electron (voir build/afterPack.cjs) : l'application installée ne peut pas être détournée pour exécuter du code Node arbitraire.
+afterPack: build/afterPack.cjs
 win:
-  target: nsis
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Suivi-Projets-IA-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Suivi Projets IA
+  # Les données (base, fichiers, sauvegardes) restent sur l'ordinateur après une désinstallation.
+  deleteAppDataOnUninstall: false
 mac:
-  target: dmg
+  icon: build/icon.icns
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+  artifactName: Suivi-Projets-IA-${version}-${arch}.${ext}
+  # Sans certificat Apple, l'application n'est pas signée : au premier lancement, clic droit → Ouvrir (voir INSTALLATION.md).
+  identity: null
+  hardenedRuntime: false
+dmg:
+  title: Suivi Projets IA ${version}
+linux:
+  icon: build/icon.png
+  target: [dir]
+  category: Office

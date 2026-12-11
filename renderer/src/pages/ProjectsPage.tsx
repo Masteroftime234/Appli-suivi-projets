@@ -64,7 +64,7 @@ export default function ProjectsPage({ onOpen, filters, setFilters }: Props) {
     <button
       onClick={() => set({ archived })}
       className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-        filters.archived === archived ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-100'
+        filters.archived === archived ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:text-zinc-100'
       }`}
     >
       {label} <span className="ml-1 text-xs text-zinc-500">{count}</span>

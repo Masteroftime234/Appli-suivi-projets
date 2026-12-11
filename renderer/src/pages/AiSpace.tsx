@@ -12,9 +12,9 @@ import { aiApi, errorMessage, projectsApi } from '../lib/api'
 
 type Tab = 'web' | 'journal'
 
-export default function AiSpace({ tool }: { tool: AiTool }) {
+export default function AiSpace({ tool, focusSessionId }: { tool: AiTool; focusSessionId?: string }) {
   const label = AI_LABELS[tool]
-  const [tab, setTab] = useState<Tab>('web')
+  const [tab, setTab] = useState<Tab>(focusSessionId ? 'journal' : 'web')
   const [state, setState] = useState<AiViewState | null>(null)
   const [projects, setProjects] = useState<ProjectDTO[]>([])
   const [saving, setSaving] = useState<{ url: string } | null>(null)
@@ -96,7 +96,7 @@ export default function AiSpace({ tool }: { tool: AiTool }) {
         <div className="flex gap-1">
           {([['web', `Espace ${label}`], ['journal', 'Journal des conversations']] as const).map(([id, name]) => (
             <button key={id} onClick={() => setTab(id)}
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${tab === id ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-100'}`}>
+              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${tab === id ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:text-zinc-100'}`}>
               {name}
             </button>
           ))}
@@ -133,7 +133,7 @@ export default function AiSpace({ tool }: { tool: AiTool }) {
         </div>
       ) : (
         <div className="mt-4 min-h-0 flex-1">
-          <SessionJournal tool={tool} projects={projects} version={journalVersion} onOpenHere={openHere} />
+          <SessionJournal tool={tool} projects={projects} version={journalVersion} onOpenHere={openHere} focusId={focusSessionId} />
         </div>
       )}
 

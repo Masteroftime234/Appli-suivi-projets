@@ -16,9 +16,11 @@ interface Props {
   /** Change à chaque enregistrement fait ailleurs (onglet navigateur) pour recharger la liste. */
   version: number
   onOpenHere: (url: string) => void
+  /** Session à ouvrir dès le chargement (depuis la recherche universelle). */
+  focusId?: string
 }
 
-export default function SessionJournal({ tool, projects, version, onOpenHere }: Props) {
+export default function SessionJournal({ tool, projects, version, onOpenHere, focusId }: Props) {
   const label = AI_LABELS[tool]
   const [sessions, setSessions] = useState<SessionDTO[]>([])
   const [loading, setLoading] = useState(true)
@@ -42,6 +44,14 @@ export default function SessionJournal({ tool, projects, version, onOpenHere }: 
   }, [tool])
 
   useEffect(() => { void load() }, [load, version])
+
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (!focusId || focused || loading) return
+    const s = sessions.find((x) => x.id === focusId)
+    if (s) setForm({ session: s })
+    setFocused(true)
+  }, [focusId, focused, loading, sessions])
 
   const visible = useMemo(() => {
     const q = normalize(search.trim())

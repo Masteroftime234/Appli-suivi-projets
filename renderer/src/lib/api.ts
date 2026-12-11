@@ -6,6 +6,9 @@ import type {
   AiCommand, AiTool, AiViewBounds, ProjectContextInput, ResumeOptions, SessionFilter, SessionInput
 } from '../../../shared/sessions'
 import type { TaskInput, TaskStatus } from '../../../shared/tasks'
+import type { StatsPeriod } from '../../../shared/stats'
+import type { SearchFilter } from '../../../shared/search'
+import type { BackupConfig, ExportFormat, ExportScope, ImportMode } from '../../../shared/backup'
 
 export class ApiError extends Error {
   readonly code: string
@@ -107,4 +110,44 @@ export const remindersApi = {
 
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Une erreur inattendue est survenue.'
+}
+
+export const appApi = {
+  info: () => unwrap(bridge().app.info()),
+  dataInfo: () => unwrap(bridge().app.dataInfo()),
+  openDataFolder: () => unwrap(bridge().app.openDataFolder()),
+  moveDataFolder: () => unwrap(bridge().app.moveDataFolder()),
+  setOpenAtLogin: (enabled: boolean) => unwrap(bridge().app.setOpenAtLogin(enabled))
+}
+
+export const statsApi = {
+  get: (period: StatsPeriod) => unwrap(bridge().stats.get(period))
+}
+
+export const searchApi = {
+  query: (query: string, filter: SearchFilter) => unwrap(bridge().search.query(query, filter))
+}
+
+export const backupApi = {
+  getConfig: () => unwrap(bridge().backup.getConfig()),
+  setConfig: (config: BackupConfig) => unwrap(bridge().backup.setConfig(config)),
+  chooseFolder: () => unwrap(bridge().backup.chooseFolder()),
+  openFolder: () => unwrap(bridge().backup.openFolder()),
+  create: () => unwrap(bridge().backup.create()),
+  list: () => unwrap(bridge().backup.list()),
+  verify: (fileName: string) => unwrap(bridge().backup.verify(fileName)),
+  restore: (fileName: string) => unwrap(bridge().backup.restore(fileName)),
+  remove: (fileName: string) => unwrap(bridge().backup.remove(fileName))
+}
+
+export const transferApi = {
+  exportData: (scope: ExportScope, format: ExportFormat) => unwrap(bridge().transfer.exportData(scope, format)),
+  importAnalyze: () => unwrap(bridge().transfer.importAnalyze()),
+  importApply: (token: string, mode: ImportMode) => unwrap(bridge().transfer.importApply(token, mode)),
+  importCancel: (token: string) => unwrap(bridge().transfer.importCancel(token))
+}
+
+export const settingsApi = {
+  get: (key: string) => unwrap(bridge().settings.get(key)),
+  set: (key: string, value: string) => unwrap(bridge().settings.set(key, value))
 }

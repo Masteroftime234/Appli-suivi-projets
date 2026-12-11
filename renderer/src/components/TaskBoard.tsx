@@ -9,6 +9,7 @@ import {
 import { errorMessage, projectsApi, tasksApi } from '../lib/api'
 import { useToday } from '../lib/useToday'
 import KanbanBoard from './KanbanBoard'
+import { useProgressive } from '../lib/progressive'
 import ProgressBar from './ProgressBar'
 import TaskForm from './TaskForm'
 import TaskRow from './TaskRow'
@@ -22,9 +23,11 @@ interface Props {
   projectId?: string
   /** Appelé après chaque modification, pour que la page parente actualise l'avancement du projet. */
   onChanged?: () => void
+  /** Tâche à ouvrir dès le chargement (depuis la recherche universelle). */
+  focusId?: string
 }
 
-export default function TaskBoard({ projectId, onChanged }: Props) {
+export default function TaskBoard({ projectId, onChanged, focusId }: Props) {
   const today = useToday()
   const [tasks, setTasks] = useState<TaskDTO[]>([])
   const [projects, setProjects] = useState<ProjectDTO[]>([])
@@ -52,6 +55,15 @@ export default function TaskBoard({ projectId, onChanged }: Props) {
   }, [projectId])
 
   useEffect(() => { setLoading(true); void load() }, [load])
+
+  // Ouverture directe d'une tâche (recherche universelle) : une seule fois, quand elle est chargée.
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (!focusId || focused || loading) return
+    const t = tasks.find((x) => x.id === focusId)
+    if (t) setForm({ task: t })
+    setFocused(true)
+  }, [focusId, focused, loading, tasks])
 
   // Préférences d'affichage mémorisées dans la base (réglages).
   useEffect(() => {
@@ -107,6 +119,7 @@ export default function TaskBoard({ projectId, onChanged }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tasks, filter, sort, view, today]
   )
+  const { shown: listed, more: moreTasks } = useProgressive(visible)
 
   const total = tasks.length
   const done = tasks.filter((t) => t.status === 'DONE').length
@@ -196,7 +209,7 @@ export default function TaskBoard({ projectId, onChanged }: Props) {
               key={v}
               onClick={() => changeView(v)}
               className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm transition-colors ${
-                view === v ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-100'
+                view === v ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:text-zinc-100'
               }`}
             >
               <Icon size={15} /> {label}
@@ -229,7 +242,7 @@ export default function TaskBoard({ projectId, onChanged }: Props) {
           />
         ) : visible.length > 0 ? (
           <div className="space-y-2">
-            {visible.map((t) => (
+            {listed.map((t) => (
               <TaskRow
                 key={t.id}
                 task={t}
@@ -240,6 +253,7 @@ export default function TaskBoard({ projectId, onChanged }: Props) {
                 onDelete={(x) => { setDeleteError(null); setDeleting(x) }}
               />
             ))}
+            {moreTasks}
           </div>
         ) : (
           <div className="flex flex-col items-center rounded-lg border border-dashed border-zinc-800 py-14 text-center">

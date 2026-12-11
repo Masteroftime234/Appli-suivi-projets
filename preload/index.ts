@@ -1,12 +1,16 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import {
-  IPC, type Api, type AppInfo, type DbStatus, type IpcResult, type PingResult, type SelfTestResult
+  IPC, SHORTCUT_CHANNEL, type Api, type AppInfo, type DbStatus, type IpcResult, type PingResult, type SelfTestResult
 } from '../shared/ipc'
 import type { CategoryDTO, CategoryInput, ProjectDTO, ProjectInput } from '../shared/projects'
 import type { EventDTO } from '../shared/calendar'
 import type { DocumentDTO, FolderDTO, ImportResult, SearchHit } from '../shared/documents'
 import type { AiViewState, ResumeResult, SessionDTO } from '../shared/sessions'
 import type { TaskDTO } from '../shared/tasks'
+import type { DataInfo, MoveResult } from '../shared/ipc'
+import type { StatsResult } from '../shared/stats'
+import type { SearchResults } from '../shared/search'
+import type { BackupConfig, BackupInfo, ExportResult, ImportAnalysis, ImportOutcome, VerifyReport } from '../shared/backup'
 
 // ipcRenderer n'est jamais exposé : l'interface ne peut appeler que les canaux listés ci-dessous.
 function invoke<T>(channel: string, ...args: unknown[]): Promise<IpcResult<T>> {
@@ -18,9 +22,42 @@ function invoke<T>(channel: string, ...args: unknown[]): Promise<IpcResult<T>> {
 const api: Api = {
   platform: process.platform,
   versions: { electron: process.versions.electron, chrome: process.versions.chrome },
+  onShortcut: (callback) => {
+    // Seule la valeur attendue est transmise ; l'objet événement d'Electron n'est jamais exposé à l'interface.
+    const listener = (_e: unknown, value: unknown): void => { if (value === 'search') callback('search') }
+    ipcRenderer.on(SHORTCUT_CHANNEL, listener)
+    return () => { ipcRenderer.removeListener(SHORTCUT_CHANNEL, listener) }
+  },
   app: {
     ping: () => invoke<PingResult>(IPC.app.ping),
-    info: () => invoke<AppInfo>(IPC.app.info)
+    info: () => invoke<AppInfo>(IPC.app.info),
+    dataInfo: () => invoke<DataInfo>(IPC.app.dataInfo),
+    openDataFolder: () => invoke<null>(IPC.app.openDataFolder),
+    moveDataFolder: () => invoke<MoveResult>(IPC.app.moveDataFolder),
+    setOpenAtLogin: (enabled) => invoke<DataInfo>(IPC.app.setOpenAtLogin, enabled)
+  },
+  stats: {
+    get: (period) => invoke<StatsResult>(IPC.stats.get, period)
+  },
+  search: {
+    query: (query, filter) => invoke<SearchResults>(IPC.search.query, query, filter)
+  },
+  backup: {
+    getConfig: () => invoke<BackupConfig & { effectiveFolder: string; lastAuto: string | null }>(IPC.backup.getConfig),
+    setConfig: (config) => invoke<null>(IPC.backup.setConfig, config),
+    chooseFolder: () => invoke<string | null>(IPC.backup.chooseFolder),
+    openFolder: () => invoke<null>(IPC.backup.openFolder),
+    create: () => invoke<BackupInfo>(IPC.backup.create),
+    list: () => invoke<BackupInfo[]>(IPC.backup.list),
+    verify: (fileName) => invoke<VerifyReport>(IPC.backup.verify, fileName),
+    restore: (fileName) => invoke<null>(IPC.backup.restore, fileName),
+    remove: (fileName) => invoke<null>(IPC.backup.remove, fileName)
+  },
+  transfer: {
+    exportData: (scope, format) => invoke<ExportResult>(IPC.transfer.exportData, scope, format),
+    importAnalyze: () => invoke<ImportAnalysis | null>(IPC.transfer.importAnalyze),
+    importApply: (token, mode) => invoke<ImportOutcome>(IPC.transfer.importApply, token, mode),
+    importCancel: (token) => invoke<null>(IPC.transfer.importCancel, token)
   },
   db: {
     status: () => invoke<DbStatus>(IPC.db.status),
