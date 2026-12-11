@@ -1,6 +1,6 @@
 // Génération du « résumé de reprise » : tout vient des données saisies dans l'application, rien n'est lu sur les sites.
 import { PRIORITY_LABELS, STATUS_LABELS, type ProjectPriority, type ProjectStatus } from './projects'
-import { AI_LABELS, type AiTool } from './sessions'
+import { AI_LABELS, type AiTool, type ResumeOptions } from './sessions'
 import {
   TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, computeProgress, daysLate, isOverdue,
   type TaskPriority, type TaskStatus

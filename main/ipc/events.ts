@@ -6,10 +6,11 @@ import { AppError } from '../errors'
 import { handle } from './handle'
 import { entityId, eventInput } from './validate'
 
-const include = {
+export const eventInclude = {
   project: { select: { id: true, name: true, color: true, icon: true } },
   category: { select: { id: true, name: true, color: true } }
 } satisfies Prisma.CalendarEventInclude
+const include = eventInclude
 type Row = Prisma.CalendarEventGetPayload<{ include: typeof include }>
 
 const day = (d: Date): string => d.toISOString().slice(0, 10)

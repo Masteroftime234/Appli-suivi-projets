@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, session } from 'electron'
 import { join } from 'path'
 import { attachWindow } from './ai/views'
 import { closeDatabase, initDatabase } from './db/client'
@@ -7,6 +7,11 @@ import { registerIpc } from './ipc'
 import { startReminders, stopReminders } from './reminders/scheduler'
 import { openExternalSafe } from './links'
 import { logger } from './logger'
+import { cleanupOldRestores, recoverInterruptedRestore } from './core/backup'
+import { startAutoBackups, stopAutoBackups } from './backup/service'
+import { getPrisma, getStatus } from './db/client'
+import { searchAll } from './core/search'
+import { dataRoot } from './paths'
 
 // Dossier de données identique en développement et dans l'application installée.
 app.setPath('userData', join(app.getPath('appData'), 'SuiviProjetsIA'))
@@ -72,12 +77,39 @@ if (!app.requestSingleInstanceLock()) {
     }
   })
 
+  // Sécurité : aucune page (application ou vue Claude/ChatGPT) ne peut ouvrir de fenêtre ni embarquer de <webview>.
+  app.on('web-contents-created', (_e, contents) => {
+    contents.on('will-attach-webview', (event) => event.preventDefault())
+    contents.setWindowOpenHandler(({ url }) => {
+      openExternalSafe(url)
+      return { action: 'deny' }
+    })
+  })
+
   app.whenReady().then(async () => {
+    // L'interface de l'application n'a besoin d'aucune permission (caméra, micro, notifications web…).
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+    session.defaultSession.setPermissionCheckHandler(() => false)
+
+    // Une restauration interrompue (coupure de courant…) est annulée avant d'ouvrir la base.
+    try {
+      const msg = recoverInterruptedRestore(dataRoot())
+      if (msg) logger.warn(msg)
+    } catch (e) {
+      logger.error('Vérification de restauration interrompue impossible', e)
+    }
     registerIpc()
     await initDatabase() // ne lève jamais d'exception
+    // Démarrage sain : on ne garde que la copie des données d'avant la DERNIÈRE restauration.
+    if ((await getStatus()).ready) {
+      try { cleanupOldRestores(dataRoot(), 1) } catch (e) { logger.warn(`Nettoyage des anciennes données impossible : ${String(e)}`) }
+    }
     prepareFileStore()
     startReminders()
+    startAutoBackups()
     createWindow()
+    // L'index de la recherche universelle est préparé en arrière-plan : le premier Ctrl/Cmd + K est instantané.
+    setTimeout(() => { void searchAll(getPrisma(), '', { types: [], projectId: null }).catch(() => undefined) }, 4000)
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
@@ -89,6 +121,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('before-quit', () => {
     stopReminders()
+    stopAutoBackups()
     void closeDatabase()
   })
 }

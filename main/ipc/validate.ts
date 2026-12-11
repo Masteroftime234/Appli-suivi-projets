@@ -1,3 +1,10 @@
+import { isStatsPeriod, type StatsPeriod } from '../../shared/stats'
+import { SEARCH_LIMITS, SEARCH_TYPES, type SearchFilter, type SearchType } from '../../shared/search'
+import {
+  AUTO_FREQUENCIES, EXPORT_ALLOWED, EXPORT_FORMATS, EXPORT_SCOPES, KEEP_CHOICES, parseBackupKind,
+  type BackupConfig, type ExportFormat, type ExportScope, type ImportMode
+} from '../../shared/backup'
+import { isAbsolute } from 'path'
 import { AppError } from '../errors'
 import {
   LIMITS, PROJECT_PRIORITIES, PROJECT_STATUSES,
@@ -292,4 +299,56 @@ export function eventInput(raw: unknown): EventInput {
     categoryId: nullableId(o.categoryId),
     reminderMinutes
   }
+}
+
+// ───────── Statistiques, recherche, sauvegardes ─────────
+
+export function statsPeriod(value: unknown): StatsPeriod {
+  if (!isStatsPeriod(value)) throw new AppError('VALIDATION', 'Période invalide.')
+  return value
+}
+
+export function globalSearchQuery(value: unknown): string {
+  return text(value ?? '', 'La recherche', SEARCH_LIMITS.query, true).trim()
+}
+
+export function searchFilter(raw: unknown): SearchFilter {
+  if (raw === undefined || raw === null) return { types: [], projectId: null }
+  const o = record(raw, 'Le filtre')
+  if (!Array.isArray(o.types) || o.types.length > SEARCH_TYPES.length) throw new AppError('VALIDATION', 'Filtre de recherche invalide.')
+  const types = o.types.map((t) => oneOf<SearchType>(t, SEARCH_TYPES, 'Le type'))
+  return { types: [...new Set(types)], projectId: nullableId(o.projectId) }
+}
+
+export function backupConfig(raw: unknown): BackupConfig {
+  const o = record(raw, 'La configuration')
+  const folder = o.folder === null ? null : text(o.folder, 'Le dossier', 1000)
+  if (folder !== null && !isAbsolute(folder)) throw new AppError('VALIDATION', 'Le dossier de sauvegarde doit être un chemin complet.')
+  const keep = o.keep
+  if (typeof keep !== 'number' || !(KEEP_CHOICES as readonly number[]).includes(keep)) throw new AppError('VALIDATION', 'Nombre de sauvegardes à garder invalide.')
+  return { folder, auto: oneOf(o.auto, AUTO_FREQUENCIES, 'La fréquence'), keep }
+}
+
+/** Nom d'une sauvegarde de l'historique : un simple nom de fichier, jamais un chemin. */
+export function backupName(value: unknown): string {
+  const name = text(value, 'Le nom de la sauvegarde', 200)
+  if (!/^[\w.-]+\.zip$/.test(name) || parseBackupKind(name) === null) throw new AppError('VALIDATION', 'Nom de sauvegarde invalide.')
+  return name
+}
+
+export function exportChoice(scope: unknown, format: unknown): { scope: ExportScope; format: ExportFormat } {
+  const s = oneOf(scope, EXPORT_SCOPES, 'Le type d’export')
+  const f = oneOf(format, EXPORT_FORMATS, 'Le format')
+  if (!EXPORT_ALLOWED[s].includes(f)) throw new AppError('VALIDATION', 'Ce format n’est pas proposé pour cet export.')
+  return { scope: s, format: f }
+}
+
+export function importMode(value: unknown): ImportMode {
+  return oneOf<ImportMode>(value, ['merge-skip', 'merge-replace', 'replace-all'], 'Le mode d’import')
+}
+
+export function token(value: unknown): string {
+  const v = text(value, 'Le jeton', 64)
+  if (!/^[a-f0-9-]{36}$/.test(v)) throw new AppError('VALIDATION', 'Jeton invalide.')
+  return v
 }

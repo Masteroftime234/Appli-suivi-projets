@@ -6,12 +6,13 @@ import { AppError } from '../errors'
 import { handle } from './handle'
 import { entityId, taskInput, taskStatus } from './validate'
 
-const include = {
+export const taskInclude = {
   project: { select: { id: true, name: true, color: true, icon: true, archivedAt: true } }
 } satisfies Prisma.TaskInclude
-type Row = Prisma.TaskGetPayload<{ include: typeof include }>
+const include = taskInclude
+type Row = Prisma.TaskGetPayload<{ include: typeof taskInclude }>
 
-function toDto(t: Row): TaskDTO {
+export function toTaskDto(t: Row): TaskDTO {
   return {
     id: t.id,
     title: t.title,
@@ -46,7 +47,7 @@ export function registerTaskHandlers(): void {
   handle<TaskDTO[]>(IPC.tasks.list, async (projectId) => {
     const where: Prisma.TaskWhereInput = projectId === undefined || projectId === null ? {} : { projectId: entityId(projectId) }
     const rows = await getPrisma().task.findMany({ where, include, orderBy: { createdAt: 'desc' } })
-    return rows.map(toDto)
+    return rows.map(toTaskDto)
   })
 
   handle<TaskDTO>(IPC.tasks.create, async (raw) => {
@@ -65,7 +66,7 @@ export function registerTaskHandlers(): void {
       },
       include
     })
-    return toDto(row)
+    return toTaskDto(row)
   })
 
   handle<TaskDTO>(IPC.tasks.update, async (id, raw) => {
@@ -89,7 +90,7 @@ export function registerTaskHandlers(): void {
       },
       include
     })
-    return toDto(row)
+    return toTaskDto(row)
   })
 
   handle<TaskDTO>(IPC.tasks.setStatus, async (id, rawStatus) => {
@@ -103,7 +104,7 @@ export function registerTaskHandlers(): void {
       data: { status, completedAt: resolveCompletedAt(status, existing.completedAt, new Date()) },
       include
     })
-    return toDto(row)
+    return toTaskDto(row)
   })
 
   handle<null>(IPC.tasks.remove, async (id) => {

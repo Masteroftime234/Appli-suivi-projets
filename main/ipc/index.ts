@@ -11,6 +11,8 @@ import { registerResumeHandlers } from './resume'
 import { registerSessionHandlers } from './sessions'
 import { registerSettingsHandlers } from './settings'
 import { registerTaskHandlers } from './tasks'
+import { registerStatsHandlers } from './stats'
+import { registerBackupHandlers } from './backup'
 
 export function registerIpc(): void {
   registerAppHandlers()
@@ -26,4 +28,6 @@ export function registerIpc(): void {
   registerFolderHandlers()
   registerEventHandlers()
   registerReminderHandlers()
+  registerStatsHandlers()
+  registerBackupHandlers()
 }

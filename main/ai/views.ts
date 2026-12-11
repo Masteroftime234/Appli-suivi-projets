@@ -5,6 +5,7 @@ import {
 } from '../../shared/sessions'
 import { logger } from '../logger'
 import { openExternalSafe } from '../links'
+import { SHORTCUT_CHANNEL } from '../../shared/ipc'
 
 // Une session persistante par service : cookies et stockage séparés l'un de l'autre et de l'application elle-même.
 // L'application ne voit, ne lit et ne stocke jamais les identifiants : c'est le site qui gère la connexion.
@@ -47,6 +48,13 @@ function guard(tool: AiTool, wc: WebContents): void {
       openExternalSafe(url)
     }
   }
+  // Ctrl/Cmd + K fonctionne aussi quand la vue Claude/ChatGPT a le clavier : la recherche universelle s'ouvre.
+  wc.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && (input.control || input.meta) && !input.alt && input.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      host?.webContents.send(SHORTCUT_CHANNEL, 'search')
+    }
+  })
   wc.on('will-navigate', (event, url) => intercept(event, url))
   wc.on('will-redirect', (event, url) => intercept(event, url))
 }

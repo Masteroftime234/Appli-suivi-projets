@@ -1,11 +1,10 @@
-import { app } from 'electron'
 import { mkdirSync } from 'fs'
-import { join } from 'path'
+import { filesDir } from '../paths'
 import { logger } from '../logger'
 import { cleanupTmp } from './store'
 
 // Dossier des fichiers importés : <données de l'application>/files
-export const filesRoot = (): string => join(app.getPath('userData'), 'files')
+export const filesRoot = (): string => filesDir()
 
 export function prepareFileStore(): void {
   try {

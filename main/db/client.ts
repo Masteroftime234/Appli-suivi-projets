@@ -1,7 +1,7 @@
-import { app } from 'electron'
 import { PrismaClient } from '@prisma/client'
 import { copyFileSync, existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
+import { dataDir, dataRoot, dbFile } from '../paths'
 import { AppError } from '../errors'
 import { logger } from '../logger'
 import { LATEST_VERSION, MIGRATIONS } from './migrations'
@@ -37,7 +37,7 @@ async function migrate(client: PrismaClient): Promise<void> {
 
   const pending = MIGRATIONS.filter((m) => m.version > applied)
   if (pending.length > 0 && applied > 0 && existsSync(dbPath)) {
-    const dir = join(app.getPath('userData'), 'backups')
+    const dir = join(dataRoot(), 'backups')
     mkdirSync(dir, { recursive: true })
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     copyFileSync(dbPath, join(dir, `avant-migration-v${applied}-${stamp}.db`))
@@ -59,9 +59,8 @@ async function migrate(client: PrismaClient): Promise<void> {
 export async function initDatabase(): Promise<void> {
   let client: PrismaClient | null = null
   try {
-    const dir = join(app.getPath('userData'), 'data')
-    mkdirSync(dir, { recursive: true })
-    dbPath = join(dir, 'suivi-projets.db')
+    mkdirSync(dataDir(), { recursive: true })
+    dbPath = dbFile()
     client = new PrismaClient({
       datasources: { db: { url: 'file:' + dbPath.replace(/\\/g, '/') } },
       log: ['error']
@@ -106,3 +105,6 @@ export async function closeDatabase(): Promise<void> {
   prisma = null
   await p.$disconnect().catch(() => undefined)
 }
+
+/** Version du schéma de la base ouverte (0 si la base n'est pas prête). */
+export const currentSchemaVersion = (): number => schemaVersion

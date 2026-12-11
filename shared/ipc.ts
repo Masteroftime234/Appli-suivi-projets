@@ -7,12 +7,47 @@ import type {
   DocumentCreateInput, DocumentDTO, DocumentInput, FolderDTO, FolderInput, ImportOptions, ImportResult, SearchHit
 } from './documents'
 import type { TaskDTO, TaskInput, TaskStatus } from './tasks'
+import type { StatsPeriod, StatsResult } from './stats'
+import type { SearchFilter, SearchResults } from './search'
+import type {
+  BackupConfig, BackupInfo, ExportFormat, ExportResult, ExportScope, ImportAnalysis, ImportMode, ImportOutcome, VerifyReport
+} from './backup'
 import type {
   AiCommand, AiTool, AiViewBounds, AiViewState, ProjectContextInput, ResumeOptions, ResumeResult, SessionDTO, SessionFilter, SessionInput
 } from './sessions'
 
+/** Seul message envoyé par le processus principal à l'interface : un raccourci clavier capté hors de la page. */
+export const SHORTCUT_CHANNEL = 'app:shortcut'
+export type Shortcut = 'search'
+
 export const IPC = {
-  app: { ping: 'app:ping', info: 'app:info' },
+  app: {
+    ping: 'app:ping',
+    info: 'app:info',
+    dataInfo: 'app:dataInfo',
+    openDataFolder: 'app:openDataFolder',
+    moveDataFolder: 'app:moveDataFolder',
+    setOpenAtLogin: 'app:setOpenAtLogin'
+  },
+  stats: { get: 'stats:get' },
+  search: { query: 'search:query' },
+  backup: {
+    getConfig: 'backup:getConfig',
+    setConfig: 'backup:setConfig',
+    chooseFolder: 'backup:chooseFolder',
+    openFolder: 'backup:openFolder',
+    create: 'backup:create',
+    list: 'backup:list',
+    verify: 'backup:verify',
+    restore: 'backup:restore',
+    remove: 'backup:remove'
+  },
+  transfer: {
+    exportData: 'transfer:export',
+    importAnalyze: 'transfer:importAnalyze',
+    importApply: 'transfer:importApply',
+    importCancel: 'transfer:importCancel'
+  },
   db: { status: 'db:status', selfTest: 'db:selfTest' },
   settings: { get: 'settings:get', set: 'settings:set' },
   projects: {
@@ -88,6 +123,20 @@ export interface IpcErrorInfo {
 
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: IpcErrorInfo }
 
+export interface DataInfo {
+  dataRoot: string
+  isDefault: boolean
+  dbPath: string
+  dbSizeBytes: number
+  filesSizeBytes: number
+  logsDir: string
+  openAtLogin: boolean
+  /** L'ouverture au démarrage de l'ordinateur n'est gérée que sous Windows et macOS. */
+  openAtLoginSupported: boolean
+}
+
+export interface MoveResult { canceled: boolean; target: string | null }
+
 export interface PingResult { pong: true; at: string }
 export interface AppInfo { name: string; version: string; electron: string; platform: string }
 
@@ -106,9 +155,43 @@ export interface DbStatus {
 export interface Api {
   platform: string
   versions: { electron: string; chrome: string }
+  /** Raccourci clavier capté par le processus principal (ex. Ctrl/Cmd + K dans la vue Claude). Renvoie la fonction de désabonnement. */
+  onShortcut(callback: (shortcut: Shortcut) => void): () => void
   app: {
     ping(): Promise<IpcResult<PingResult>>
     info(): Promise<IpcResult<AppInfo>>
+    dataInfo(): Promise<IpcResult<DataInfo>>
+    openDataFolder(): Promise<IpcResult<null>>
+    /** Choisit un dossier vide, y copie toutes les données (vérifiées), puis redémarre l'application. */
+    moveDataFolder(): Promise<IpcResult<MoveResult>>
+    setOpenAtLogin(enabled: boolean): Promise<IpcResult<DataInfo>>
+  }
+  stats: {
+    get(period: StatsPeriod): Promise<IpcResult<StatsResult>>
+  }
+  search: {
+    query(query: string, filter: SearchFilter): Promise<IpcResult<SearchResults>>
+  }
+  backup: {
+    getConfig(): Promise<IpcResult<BackupConfig & { effectiveFolder: string; lastAuto: string | null }>>
+    setConfig(config: BackupConfig): Promise<IpcResult<null>>
+    /** Ouvre le sélecteur de dossier ; renvoie le dossier choisi ou null. */
+    chooseFolder(): Promise<IpcResult<string | null>>
+    openFolder(): Promise<IpcResult<null>>
+    create(): Promise<IpcResult<BackupInfo>>
+    list(): Promise<IpcResult<BackupInfo[]>>
+    /** Vérifie une sauvegarde de l'historique (ou un fichier choisi si fileName est null). */
+    verify(fileName: string): Promise<IpcResult<VerifyReport>>
+    /** Restaure une sauvegarde de l'historique (vérifiée à nouveau), après une sauvegarde de sécurité. Redémarre l'application. */
+    restore(fileName: string): Promise<IpcResult<null>>
+    remove(fileName: string): Promise<IpcResult<null>>
+  }
+  transfer: {
+    exportData(scope: ExportScope, format: ExportFormat): Promise<IpcResult<ExportResult>>
+    /** Ouvre le sélecteur de fichier (.zip ou .json), vérifie le fichier et compare avec les données actuelles. null = annulé. */
+    importAnalyze(): Promise<IpcResult<ImportAnalysis | null>>
+    importApply(token: string, mode: ImportMode): Promise<IpcResult<ImportOutcome>>
+    importCancel(token: string): Promise<IpcResult<null>>
   }
   db: {
     status(): Promise<IpcResult<DbStatus>>
