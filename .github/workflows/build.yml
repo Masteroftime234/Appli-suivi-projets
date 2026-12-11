@@ -3,6 +3,7 @@ on: [workflow_dispatch]
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -10,12 +11,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install
-      - run: npx electron-builder --publish never
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:sb
+      - run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
           name: installateur-${{ matrix.os }}
+          if-no-files-found: error
           path: |
             dist/*.exe
             dist/*.dmg
