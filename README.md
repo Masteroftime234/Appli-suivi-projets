@@ -128,3 +128,29 @@ avec leurs fonctions pures dans `src/shared/stats.ts`, `search.ts`, `backup.ts`.
 - Sécurité : CSP stricte dans l'application compilée, toutes les permissions refusées par défaut, `<webview>` et nouvelles fenêtres bloqués, fusibles Electron, validation de chaque entrée IPC.
 - Performances : listes longues affichées par tranches de 150 (Kanban : 100 par colonne), index de recherche préparé au démarrage. Testé avec 1 000 projets et 30 000 tâches.
 - Installateurs : configuration Windows (NSIS) et macOS (dmg), icônes, version. Données conservées après mise à jour (testé avec une base v2.5.0).
+
+## Second Brain — étape 1 : socle technique
+- Electron 33 → 45 : nécessaire pour `node:sqlite` (index du Second Brain). Electron 33 ne l'a pas ; 45 est la version stable actuelle.
+- Moteur `packages/second-brain-core/` : copie inchangée du module second-brain-core (v0.7.0). L'application l'importe uniquement via `src/main/secondbrain/core.ts`.
+- `scripts/electron-node.mjs` : lance le Node.js intégré à Electron, pour le développement et les tests (dans l'application installée, ce mode est désactivé par les fusibles).
+- Vérifier :
+    npm run typecheck   (application + moteur)
+    npm run test:sb     (136 tests du moteur, exécutés dans Electron)
+    npm run sb:check    (compile, puis vérifie le moteur compilé dans un dossier temporaire supprimé à la fin)
+
+## Second Brain — étapes 2 à 12
+Rubrique « Second Brain » : base de connaissances en fichiers Markdown (compatibles Obsidian) dans un dossier choisi par l'utilisateur.
+
+- **Source de vérité = les fichiers `.md`.** L'index SQLite (`<coffre>/.secondbrain/index.sqlite`) se reconstruit à partir d'eux.
+  Le chemin du coffre est noté dans `<appHome>/secondbrain.json` ; la base Prisma n'est pas modifiée (aucune migration).
+- Interface : explorateur (glisser-déposer pour déplacer), éditeur Markdown avec aperçu, suggestions `[[…]]`, propriétés YAML, tags,
+  backlinks, recherche, note du jour, modèles (`06_Templates`), favoris, historique + restauration, graphe global/local, sauvegardes du coffre.
+- Page projet : encart « Second Brain » (notes du projet, note d'accueil `01_Projets/<Projet>/<Projet>.md`, résumé intelligent + Copier).
+  Une note appartient à un projet par `projet_id`, `projet` ou son dossier.
+- **Serveur MCP** (`src/main/secondbrain/mcp.ts`) : l'exécutable lancé avec `--mcp` dialogue en stdio avec Claude Desktop (aucun port réseau).
+  Les fusibles de sécurité restent intacts. Actions de Claude signées `ia:claude`, journalisées (`.secondbrain/claude-actions.log`) et annulables ;
+  suppression, déplacement, validation et remplacement complet passent par une demande d'approbation (`.secondbrain/pending/`).
+- Code : `src/main/secondbrain/` (moteur partagé app + MCP), `src/main/ipc/secondbrain.ts`, `src/shared/secondbrain.ts`, `src/preload/secondbrain.ts`,
+  `src/renderer/src/pages/SecondBrainPage.tsx`, `src/renderer/src/components/secondbrain/`.
+- Tests : `npm run test:sb` (moteur), `npm run test:sb:e2e` (interface, 32 vérifications), `npm run test:mcp` (serveur MCP, 24 vérifications).
+  Sous Linux sans écran : préfixer par `xvfb-run -a`.

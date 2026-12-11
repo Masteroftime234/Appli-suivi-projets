@@ -10,7 +10,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "dist": "electron-vite build && electron-builder --publish never",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/second-brain-core",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "predev": "prisma generate",
@@ -21,23 +21,29 @@
     "predist:mac": "prisma generate",
     "test": "vitest run",
     "test:e2e": "electron-vite build && node tests/e2e/app.e2e.mjs e2e-captures",
-    "test:upgrade": "node tests/e2e/upgrade.e2e.mjs"
+    "test:upgrade": "node tests/e2e/upgrade.e2e.mjs",
+    "test:sb": "node scripts/electron-node.mjs --disable-warning=ExperimentalWarning --test \"packages/second-brain-core/test/*.test.ts\"",
+    "sb:check": "electron-vite build && node scripts/electron-node.mjs --disable-warning=ExperimentalWarning out/main/sb-check.js",
+    "test:sb:e2e": "electron-vite build && node tests/e2e/secondbrain.e2e.mjs",
+    "test:mcp": "electron-vite build && node tests/e2e/secondbrain-mcp.e2e.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/client": "^6.0.0",
     "fflate": "^0.8.4",
     "lucide-react": "^0.447.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
-    "@types/node": "^20.14.0",
+    "@types/node": "^24.0.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
-    "electron": "^33.0.0",
+    "electron": "^45.7.0",
     "electron-builder": "^25.0.0",
     "electron-vite": "^2.3.0",
     "playwright-core": "^1.66.0",

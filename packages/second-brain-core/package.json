@@ -1,0 +1,15 @@
+{
+  "name": "second-brain-core",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Noyau du module Second Brain (étapes 1 à 7) : chemins sûrs, YAML, notes Markdown, coffre, journal et annulation, index de recherche, sauvegardes, cycle de vie de la mémoire, contradictions.",
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "sb": "node --disable-warning=ExperimentalWarning src/cli.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

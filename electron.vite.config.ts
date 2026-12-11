@@ -1,6 +1,7 @@
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'fs'
+import { resolve } from 'path'
 import type { Plugin } from 'vite'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
@@ -28,8 +29,21 @@ const csp = (): Plugin => ({
 })
 
 export default defineConfig({
-  // fflate (archives ZIP) est intégré au code compilé : rien de plus à embarquer dans l'installateur.
-  main: { plugins: [externalizeDepsPlugin({ exclude: ['fflate'] })] },
+  // fflate (archives ZIP), le SDK MCP et zod sont intégrés au code compilé : rien de plus à embarquer dans l'installateur.
+  main: {
+    plugins: [externalizeDepsPlugin({ exclude: ['fflate', '@modelcontextprotocol/sdk', 'zod'] })],
+    build: {
+      rollupOptions: {
+        // Plusieurs points d'entrée : l'application, et des programmes Node autonomes (vérification du Second Brain ; serveur MCP plus tard).
+        input: {
+          index: resolve('src/main/index.ts'),
+          'sb-check': resolve('src/main/secondbrain/selfCheck.ts')
+        },
+        // Module intégré à Node (Electron ≥ 37) : jamais empaqueté.
+        external: ['node:sqlite']
+      }
+    }
+  },
   preload: { plugins: [externalizeDepsPlugin()] },
   renderer: {
     plugins: [react(), csp()],
