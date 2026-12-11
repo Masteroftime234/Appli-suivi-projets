@@ -9,6 +9,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # Le code de l'application est dans app.zip, à la racine du dépôt : on le décompresse ici.
+      - name: Décompresser app.zip
+        shell: pwsh
+        run: Expand-Archive -Path app.zip -DestinationPath . -Force
       - uses: actions/setup-node@v4
         with:
           node-version: 22
